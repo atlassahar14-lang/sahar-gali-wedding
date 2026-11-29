@@ -753,8 +753,8 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
           <div class="cv-choices" role="radiogroup" data-target="rf-transfer">
             <button type="button" class="cv-choice active" data-v="לא" role="radio" aria-checked="true">לא, מגיעים עצמאית</button>
             <button type="button" class="cv-choice" data-v="כן - הלוך מפאפוס 27.05" data-flight="1" role="radio" aria-checked="false">כן, רק משדה התעופה בפאפוס ב-27.05</button>
-            <button type="button" class="cv-choice" data-v="כן - חזור לפאפוס 29.05" role="radio" aria-checked="false">כן, רק מהמלון לשדה התעופה בפאפוס ב-29.05</button>
-            <button type="button" class="cv-choice" data-v="כן - הלוך וחזור" data-flight="1" role="radio" aria-checked="false">כן, גם הלוך וגם חזור</button>
+            <button type="button" class="cv-choice" data-v="כן - חזור לפאפוס 29.05" data-ret="1" role="radio" aria-checked="false">כן, רק מהמלון לשדה התעופה בפאפוס ב-29.05</button>
+            <button type="button" class="cv-choice" data-v="כן - הלוך וחזור" data-flight="1" data-ret="1" role="radio" aria-checked="false">כן, גם הלוך וגם חזור</button>
           </div>
         </div>
         <div class="fg" id="rf-flight-wrap" hidden><label>באיזו טיסה אתם מגיעים ב-27.05?*</label>
@@ -762,6 +762,13 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
           <div class="cv-choices" role="radiogroup" data-target="rf-flight">
             <button type="button" class="cv-choice" data-v="אייר חיפה E2851 מחיפה 11:30" role="radio" aria-checked="false">אייר חיפה | <span dir="ltr">E2851</span> | מחיפה | המראה 11:30</button>
             <button type="button" class="cv-choice" data-v="ישראייר 6H591 מתל אביב 13:50" role="radio" aria-checked="false">ישראייר | <span dir="ltr">6H591</span> | מתל אביב | המראה 13:50</button>
+          </div>
+        </div>
+        <div class="fg" id="rf-ret-wrap" hidden><label>באיזו טיסה אתם חוזרים ב-29.05?*</label>
+          <input type="hidden" id="rf-ret" value="">
+          <div class="cv-choices" role="radiogroup" data-target="rf-ret">
+            <button type="button" class="cv-choice" data-v="חזור: אייר חיפה E2854 לחיפה 14:45" role="radio" aria-checked="false">אייר חיפה | <span dir="ltr">E2854</span> | לחיפה | המראה 14:45</button>
+            <button type="button" class="cv-choice" data-v="חזור: ישראייר 6H596 לתל אביב 16:55" role="radio" aria-checked="false">ישראייר | <span dir="ltr">6H596</span> | לתל אביב | המראה 16:55</button>
           </div>
         </div>
         <div class="fg"><label for="rf-notes">הגבלות תזונתיות / בקשות מיוחדות</label><textarea id="rf-notes"></textarea></div>
@@ -1414,11 +1421,16 @@ function showDay(i){
 function rsvpTransferValue(){
   const t=document.getElementById('rf-transfer').value;
   const f=document.getElementById('rf-flight').value;
-  return (!document.getElementById('rf-flight-wrap').hidden&&f)?t+' | '+f:t;
+  const r=document.getElementById('rf-ret').value;
+  const parts=[t];
+  if(!document.getElementById('rf-flight-wrap').hidden&&f)parts.push(f);
+  if(!document.getElementById('rf-ret-wrap').hidden&&r)parts.push(r);
+  return parts.join(' | ');
 }
 document.getElementById('rsvpForm').addEventListener('submit',async function(e){
   e.preventDefault();
   if(!document.getElementById('rf-flight-wrap').hidden&&!document.getElementById('rf-flight').value){alert('אנא בחרו באיזו טיסה אתם מגיעים');return;}
+  if(!document.getElementById('rf-ret-wrap').hidden&&!document.getElementById('rf-ret').value){alert('אנא בחרו באיזו טיסה אתם חוזרים');return;}
   if(!sbReady()){console.error('RSVP: Supabase not ready');alert('החיבור לענן לא מוגדר. פנו לסהר וגלי.');return;}
   const btn=this.querySelector('.rsvp-btn');
   const prev=btn.textContent;
@@ -1716,15 +1728,15 @@ function refreshRooms(){
 function needsTransfer(g){return g.transfer&&g.transfer.startsWith('כן');}
 function transferParts(t){
   t=t||'';
-  const [kind,flight]=t.split(' | ');
-  return {kind:(kind||'').replace(/^כן\s*-\s*/,''),flight:flight||''};
+  const [kind,...flights]=t.split(' | ');
+  return {kind:(kind||'').replace(/^כן\s*-\s*/,''),flight:flights.join(' | '),flights};
 }
 function transferCell(t){
   if(!t||t==='-')return '-';
   if(t.startsWith('לא'))return 'מגיעים עצמאית';
   const p=transferParts(t);
   const kind=t==='כן - מPFO'?'פאפוס (PFO)':t==='כן - מLCA'?'לרנקה (LCA)':p.kind;
-  return `<span class="badge badge-yes">${kind}</span>`+(p.flight?`<div style="margin-top:4px;">✈️ ${p.flight}</div>`:'');
+  return `<span class="badge badge-yes">${kind}</span>`+p.flights.map(f=>`<div style="margin-top:4px;">✈️ ${f}</div>`).join('');
 }
 function transferLabel(t){
   if(!t||t.startsWith('לא'))return '-';
@@ -2234,7 +2246,7 @@ document.querySelectorAll('.cv-choice').forEach(b=>b.addEventListener('click',()
   const grp=b.closest('.cv-choices');
   grp.querySelectorAll('.cv-choice').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-checked',x===b?'true':'false');});
   document.getElementById(grp.dataset.target).value=b.dataset.v;
-  if(grp.dataset.target==='rf-transfer')document.getElementById('rf-flight-wrap').hidden=!b.dataset.flight;
+  if(grp.dataset.target==='rf-transfer'){document.getElementById('rf-flight-wrap').hidden=!b.dataset.flight;document.getElementById('rf-ret-wrap').hidden=!b.dataset.ret;}
 }));
 </script>
 </body>
