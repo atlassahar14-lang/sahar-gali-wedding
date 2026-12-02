@@ -362,6 +362,12 @@ nav.nav-light>a:hover,nav.nav-light .nav-dropdown:hover .nav-dropdown-trigger{co
 nav.nav-light .hamburger span{background:#5E6B4C;}
 nav.mob-open.nav-light>a,nav.mob-open.nav-light .nav-dropdown-trigger{color:var(--cv-cream);}nav.mob-open.nav-light .hamburger span{background:var(--cv-cream);}
 .nav-dropdown-menu a{font-size:clamp(15px,1.4vw,18px);}
+@media(min-width:601px){
+nav,nav.scrolled{-webkit-backdrop-filter:none;backdrop-filter:none;}
+nav::before{content:"";position:absolute;inset:0;z-index:-1;-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);pointer-events:none;}
+.nav-dropdown-menu{background:rgba(94,107,76,.28);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 8px 30px rgba(0,0,0,.08);}
+nav.nav-light .nav-dropdown-menu a{color:#5E6B4C;}
+}
 /* ===== ANIMATED DRAWINGS ===== */
 .hero-stage{container-type:size;overflow:hidden;}
 .hero-art{position:absolute;inset:0;margin:auto;width:min(100cqw,calc(100cqh*16/9));height:min(100cqh,calc(100cqw*9/16));}
