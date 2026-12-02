@@ -1183,6 +1183,7 @@ function defaultContent(){return{id:null,title:'',wedding_date:'',msg:''};}
 function defaultBudget(){return{id:BUDGET_ID,total_budget:0};}
 const LS={guests:'wg_guests',budget:'wg_budget',expenses:'wg_expenses',tasks:'wg_tasks',files:'wg_files',content:'wg_content',rooms:'wg_rooms',suppliers:'wg_suppliers'};
 function sbReady(){return!!sb&&!!SUPABASE_URL&&!!SUPABASE_ANON_KEY;}
+function H(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function dbError(where,err){console.error('Supabase',where,err);return err?.message||'שגיאת שמירה';}
 const GUEST_COLS='id,name,count,days,status,transfer,notes,phone,room_id';
 function mapGuest(g){return{id:g.id,name:g.name,phone:g.phone,count:g.count,days:g.days,status:g.status,transfer:g.transfer,notes:g.notes,roomId:g.room_id};}
@@ -1535,13 +1536,13 @@ function refreshGuests(){
   const tbody=document.getElementById('guestTable');
   tbody.innerHTML=guests.length===0?`<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--stone);">אין אורחים עדיין</td></tr>`:
     guests.map((g,i)=>`<tr>
-      <td style="color:var(--cream);">${g.name||'-'}</td>
-      <td style="direction:ltr;font-size:12px;">${g.phone||'-'}</td>
+      <td style="color:var(--cream);">${H(g.name)||'-'}</td>
+      <td style="direction:ltr;font-size:12px;">${H(g.phone)||'-'}</td>
       <td>${g.count||1}</td>
-      <td style="font-size:12px;">${g.days||'-'}</td>
-      <td><span class="badge ${g.status==='מגיע'?'badge-yes':g.status==='לא מגיע'?'badge-no':'badge-maybe'}">${g.status}</span></td>
+      <td style="font-size:12px;">${H(g.days)||'-'}</td>
+      <td><span class="badge ${g.status==='מגיע'?'badge-yes':g.status==='לא מגיע'?'badge-no':'badge-maybe'}">${H(g.status)}</span></td>
       <td style="font-size:12px;">${transferCell(g.transfer)}</td>
-      <td style="font-size:12px;max-width:150px;">${g.notes||'-'}</td>
+      <td style="font-size:12px;max-width:150px;">${H(g.notes)||'-'}</td>
       <td><button class="adm-btn adm-btn-sm adm-btn-red" onclick="removeGuest('${g.id}')">✕</button></td>
     </tr>`).join('');
   refreshRooms();
@@ -1701,8 +1702,8 @@ function updateRoomSummary(){
         </tr>`;
       }
       return `<tr>
-        <td style="color:var(--cream);">${r.name}</td>
-        <td>${r.building||'-'}</td>
+        <td style="color:var(--cream);">${H(r.name)}</td>
+        <td>${H(r.building)||'-'}</td>
         <td>${r.twin||'-'}</td>
         <td>${r.bath||'-'}</td>
         <td>${r.capacity||'-'}</td>
@@ -1723,17 +1724,17 @@ function refreshRooms(){
   const guests=arriving;
   updateRoomSummary();
   const occAll=roomOccupancy(rooms,allGuests);
-  const roomOpts=rooms.map(r=>{const u=occAll[String(r.id)]||0;return `<option value="${r.id}">${r.name} · ${r.building||''} (${u}/${r.capacity})</option>`;}).join('');
+  const roomOpts=rooms.map(r=>{const u=occAll[String(r.id)]||0;return `<option value="${r.id}">${H(r.name)} · ${H(r.building)} (${u}/${r.capacity})</option>`;}).join('');
   document.getElementById('roomAssignTable').innerHTML=guests.length===0?`<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--stone);">אין אורחים מגיעים לשיוך</td></tr>`:
     arriving.map(g=>`<tr>
-        <td style="color:var(--cream);">${g.name||'-'}</td>
-        <td style="direction:ltr;font-size:12px;">${g.phone||'-'}</td>
+        <td style="color:var(--cream);">${H(g.name)||'-'}</td>
+        <td style="direction:ltr;font-size:12px;">${H(g.phone)||'-'}</td>
         <td>${g.count||1}</td>
         <td><select class="adm-input" style="min-width:160px;padding:6px 8px;" onchange="assignRoom('${g.id}',this.value||null)">
           <option value="">- לא משויך -</option>
           ${roomOpts}
         </select></td>
-        <td style="font-size:12px;">${g.days||'-'}</td>
+        <td style="font-size:12px;">${H(g.days)||'-'}</td>
       </tr>`).join('');
   document.querySelectorAll('#roomAssignTable select').forEach((sel,idx)=>{
     const rid=normRoomId(arriving[idx]?.roomId);
@@ -1753,7 +1754,7 @@ function transferCell(t){
   if(t.startsWith('לא'))return 'מגיעים עצמאית';
   const p=transferParts(t);
   const kind=t==='כן - מPFO'?'פאפוס (PFO)':t==='כן - מLCA'?'לרנקה (LCA)':p.kind;
-  return `<span class="badge badge-yes">${kind}</span>`+p.flights.map(f=>`<div style="margin-top:4px;">✈️ ${f}</div>`).join('');
+  return `<span class="badge badge-yes">${H(kind)}</span>`+p.flights.map(f=>`<div style="margin-top:4px;">✈️ ${H(f)}</div>`).join('');
 }
 function transferLabel(t){
   if(!t||t.startsWith('לא'))return '-';
@@ -1777,12 +1778,12 @@ function refreshTransfers(){
   `;
   document.getElementById('transferTable').innerHTML=guests.length===0?`<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--stone);">אין אורחים שביקשו הסעה עדיין</td></tr>`:
     guests.map(g=>`<tr>
-      <td style="color:var(--cream);">${g.name||'-'}</td>
-      <td style="direction:ltr;font-size:12px;">${g.phone||'-'}</td>
+      <td style="color:var(--cream);">${H(g.name)||'-'}</td>
+      <td style="direction:ltr;font-size:12px;">${H(g.phone)||'-'}</td>
       <td>${g.count||1}</td>
       <td style="font-size:12px;">${transferCell(g.transfer)}</td>
-      <td style="font-size:12px;">${g.days||'-'}</td>
-      <td style="font-size:12px;max-width:150px;">${g.notes||'-'}</td>
+      <td style="font-size:12px;">${H(g.days)||'-'}</td>
+      <td style="font-size:12px;max-width:150px;">${H(g.notes)||'-'}</td>
     </tr>`).join('');
 }
 
@@ -1855,17 +1856,17 @@ function refreshSuppliers(){
   `;
   document.getElementById('supplierTable').innerHTML=suppliers.length===0?`<tr><td colspan="12" style="text-align:center;padding:20px;color:var(--stone);">אין ספקים עדיין</td></tr>`:
     suppliers.map((s,i)=>`<tr>
-      <td style="color:var(--cream);">${s.name}</td>
-      <td><span class="expense-cat">${s.cat}</span></td>
-      <td style="font-size:12px;">${s.company||'-'}</td>
-      <td style="direction:ltr;font-size:12px;">${s.phone||'-'}</td>
-      <td style="direction:ltr;font-size:12px;">${s.email||'-'}</td>
-      <td style="font-size:12px;">${s.from||'-'}</td>
+      <td style="color:var(--cream);">${H(s.name)}</td>
+      <td><span class="expense-cat">${H(s.cat)}</span></td>
+      <td style="font-size:12px;">${H(s.company)||'-'}</td>
+      <td style="direction:ltr;font-size:12px;">${H(s.phone)||'-'}</td>
+      <td style="direction:ltr;font-size:12px;">${H(s.email)||'-'}</td>
+      <td style="font-size:12px;">${H(s.from)||'-'}</td>
       <td>${yesNoBadge(s.lodging)}</td>
       <td>${yesNoBadge(s.transfer)}</td>
       <td><span class="badge ${supplierStatusBadge(s.status)}">${s.status}</span></td>
-      <td style="font-size:12px;">${s.arrival||'-'}</td>
-      <td style="font-size:12px;max-width:140px;">${s.notes||'-'}</td>
+      <td style="font-size:12px;">${H(s.arrival)||'-'}</td>
+      <td style="font-size:12px;max-width:140px;">${H(s.notes)||'-'}</td>
       <td style="white-space:nowrap;"><button class="adm-btn adm-btn-sm" onclick="startEditSupplier('${s.id}')" title="ערוך">✎</button> <button class="adm-btn adm-btn-sm adm-btn-red" onclick="removeSupplier('${s.id}')">✕</button></td>
     </tr>`).join('');
 }
@@ -1910,8 +1911,8 @@ function refreshBudget(){
       <td><select class="adm-input" id="ed-status" style="max-width:120px;">${selOpts(EXP_STATUSES,e.status)}</select></td>
       <td style="white-space:nowrap;"><button class="adm-btn adm-btn-sm" onclick="saveEditExp('${e.id}')">שמור</button> <button class="adm-btn adm-btn-sm" onclick="cancelEditExp()">ביטול</button></td>
     </tr>`:`<tr>
-      <td style="color:var(--cream);">${e.name}</td>
-      <td><span class="expense-cat">${e.cat}</span></td>
+      <td style="color:var(--cream);">${H(e.name)}</td>
+      <td><span class="expense-cat">${H(e.cat)}</span></td>
       <td>${fmt(e.total)}</td>
       <td>${fmt(e.paid)}</td>
       <td style="color:${parseInt(e.total)-parseInt(e.paid)>0?'#E08888':'#8FC890'}">${fmt(parseInt(e.total)-parseInt(e.paid))}</td>
@@ -1992,7 +1993,7 @@ function refreshTasks(){
       return `<div class="task-item">
         <div class="task-cb ${t.done?'done':''}" onclick="toggleTask('${t.id}')">${t.done?'✓':''}</div>
         <div class="task-info">
-          <div class="task-name ${t.done?'done':''}">${t.name} <span style="font-size:11px;color:var(--stone);">(${t.cat})</span></div>
+          <div class="task-name ${t.done?'done':''}">${H(t.name)} <span style="font-size:11px;color:var(--stone);">(${H(t.cat)})</span></div>
           ${t.due?`<div class="task-due ${overdue?'overdue':''}">יעד: ${t.due}${overdue?' - באיחור ⚠':''}  </div>`:''}
         </div>
         <button class="adm-btn adm-btn-sm adm-btn-red" onclick="removeTask('${t.id}')">✕</button>
@@ -2032,7 +2033,7 @@ function refreshFiles(){
   document.getElementById('fileList').innerHTML=files.length===0?`<p style="color:var(--stone);font-size:13px;">אין קבצים עדיין</p>`:
     files.map(f=>`<div class="file-row">
       <div class="file-icon-box">${getFileIcon(f.name)}</div>
-      <div class="file-name">${fileHasStorage(f)?`<a href="#" onclick="downloadFile('${f.id}');return false;">${f.name}</a>`:f.name}</div>
+      <div class="file-name">${fileHasStorage(f)?`<a href="#" onclick="downloadFile('${f.id}');return false;">${H(f.name)}</a>`:H(f.name)}</div>
       <div class="file-meta">${f.size||'-'} · ${f.date||'-'}</div>
       ${fileHasStorage(f)?`<button class="adm-btn adm-btn-sm" onclick="downloadFile('${f.id}')">הורדה</button>`:''}
       <button class="adm-btn adm-btn-sm adm-btn-red" onclick="removeFile('${f.id}')">✕</button>
