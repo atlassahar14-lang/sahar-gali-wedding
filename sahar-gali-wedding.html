@@ -376,8 +376,7 @@ nav.nav-light .nav-dropdown-menu a{color:#5E6B4C;}
 .hero-deco{position:absolute;height:auto;pointer-events:none;will-change:transform;}
 .deco-hearts{animation:decoFloat 5.5s ease-in-out infinite;}
 .deco-bottle{transform-origin:40% 95%;animation:decoPop 3.2s ease-in-out infinite;}
-.cv-suitcase{transform-origin:70% 100%;animation:suitRoll 4s ease-in-out infinite;}
-@keyframes suitRoll{0%,100%{translate:0 0;rotate:0deg}10%{translate:-14% 0;rotate:-3deg}14%{translate:-16% -4%;rotate:-5deg}18%{translate:-18% 0;rotate:-2deg}30%{translate:-20% 0;rotate:0deg}45%{translate:-4% 0;rotate:4deg}52%{translate:0 -6%;rotate:6deg}58%{translate:2% 0;rotate:-2deg}64%{translate:0 -2%;rotate:1deg}70%{translate:0 0;rotate:0deg}}
+.cv-suitcase{transform-origin:50% 100%;animation:decoSway 4.5s ease-in-out infinite;}
 .cv-hearts{animation:decoBeat 2.6s ease-in-out infinite;}
 .cv-hearts-top{animation:decoDrift 6s ease-in-out infinite;}
 .cv-cincin{aspect-ratio:1216/1584;}
@@ -386,6 +385,7 @@ nav.nav-light .nav-dropdown-menu a{color:#5E6B4C;}
 .cin-glass{transform-origin:50% 100%;animation:cinGlass 3.6s ease-in-out infinite;}
 @keyframes cinText{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(-6%,-3%) rotate(-7deg)}}
 @keyframes cinGlass{0%,100%{transform:rotate(0)}50%{transform:rotate(6deg)}}
+#guest-dress .hearts-split{aspect-ratio:573/360;animation:none;}
 .hearts-split img{position:absolute;height:auto;animation:heartRise 8s ease-in-out infinite;will-change:transform,opacity;}
 .hero-invite-mobile .hearts-split.hearts-m-top{animation:none;}
 @keyframes heartRise{0%{opacity:0;transform:translateY(40%) scale(.6) rotate(-10deg)}14%{opacity:1;transform:translateY(0) scale(1) rotate(0)}45%{transform:translate(8%,-30%) scale(1.04) rotate(6deg)}78%{opacity:1;transform:translate(-6%,-70%) scale(1) rotate(-4deg)}100%{opacity:0;transform:translate(4%,-120%) scale(.85) rotate(8deg)}}
@@ -736,19 +736,19 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
 </dialog>
 <section id="guest-dress" class="cv-sec cv-olive">
   <img class="cv-suitcase" src="suitcase.png?v=1" alt="" aria-hidden="true">
-  <img class="cv-hearts-top" src="hearts.png?v=1" alt="" aria-hidden="true">
+  <div class="cv-hearts-top hearts-split" aria-hidden="true"><img src="hearts/dc-1.png?v=1" alt="" style="left:22.16%;top:0.28%;width:42.58%;animation-duration:7.9s;animation-delay:-4.4s"><img src="hearts/dc-2.png?v=1" alt="" style="left:0.0%;top:32.22%;width:16.93%;animation-duration:9.3s;animation-delay:-4.3s"><img src="hearts/dc-3.png?v=1" alt="" style="left:76.27%;top:51.39%;width:23.73%;animation-duration:8.0s;animation-delay:-4.7s"><img src="hearts/dc-4.png?v=1" alt="" style="left:47.47%;top:68.89%;width:21.29%;animation-duration:7.1s;animation-delay:-3.6s"></div>
   <div class="cv-inner reveal">
     <h2 class="cv-title" dir="ltr">Dress Code &amp; Essentials</h2>
     <div class="cv-dress">
       <div>
-        <img class="cv-hearts-dc" src="hearts.png?v=1" alt="" aria-hidden="true">
+        <div class="cv-hearts-dc hearts-split" aria-hidden="true"><img src="hearts/dc-1.png?v=1" alt="" style="left:22.16%;top:0.28%;width:42.58%;animation-duration:8.4s;animation-delay:-6.7s"><img src="hearts/dc-2.png?v=1" alt="" style="left:0.0%;top:32.22%;width:16.93%;animation-duration:6.8s;animation-delay:-2.1s"><img src="hearts/dc-3.png?v=1" alt="" style="left:76.27%;top:51.39%;width:23.73%;animation-duration:6.8s;animation-delay:-5.5s"><img src="hearts/dc-4.png?v=1" alt="" style="left:47.47%;top:68.89%;width:21.29%;animation-duration:8.6s;animation-delay:-0.4s"></div>
         <h3>קוד לבוש</h3>
         <div class="cv-dress-row"><span class="cv-dress-k"><span dir="ltr">Welcome Party</span> | <span dir="ltr">All White Night</span></span><span class="cv-dress-v">פותחים את החגיגות <strong>בלבן</strong>!<br>מכף רגל ועד ראש, כולנו בלבן.</span></div>
         <div class="cv-dress-row"><span class="cv-dress-k"><span dir="ltr">Wedding Event</span> | <span dir="ltr">Colorful Evening</span></span><span class="cv-dress-v">הגיע הזמן להכניס קצת צבע!<br>נא להגיע בגווני <strong>כחול, ירוק או צהוב</strong>.<br>שחור ולבן? הפעם נשאיר בארון.<br>וכן, זה כולל גם את הגברים</span></div>
       </div>
       <div>
         <img class="cv-suitcase cv-suitcase-m" src="suitcase.png?v=1" alt="" aria-hidden="true">
-        <img class="cv-hearts-m" src="hearts.png?v=1" alt="" aria-hidden="true">
+        <div class="cv-hearts-m hearts-split" aria-hidden="true"><img src="hearts/dc-1.png?v=1" alt="" style="left:22.16%;top:0.28%;width:42.58%;animation-duration:9.4s;animation-delay:-9.1s"><img src="hearts/dc-2.png?v=1" alt="" style="left:0.0%;top:32.22%;width:16.93%;animation-duration:8.5s;animation-delay:-5.2s"><img src="hearts/dc-3.png?v=1" alt="" style="left:76.27%;top:51.39%;width:23.73%;animation-duration:7.0s;animation-delay:-0.1s"><img src="hearts/dc-4.png?v=1" alt="" style="left:47.47%;top:68.89%;width:21.29%;animation-duration:8.1s;animation-delay:-0.5s"></div>
         <h3>ממליצים להביא</h3>
         <ul class="cv-bring">
           <li><span>מתאם חשמל <small class="cv-bring-note">(בריטי/<span dir="ltr">Type G</span>)</small></span></li>
@@ -757,7 +757,7 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
         </ul>
       </div>
     </div>
-    <img class="cv-hearts" src="hearts.png?v=1" alt="" aria-hidden="true">
+    <div class="cv-hearts hearts-split" aria-hidden="true"><img src="hearts/dc-1.png?v=1" alt="" style="left:22.16%;top:0.28%;width:42.58%;animation-duration:7.1s;animation-delay:-1.7s"><img src="hearts/dc-2.png?v=1" alt="" style="left:0.0%;top:32.22%;width:16.93%;animation-duration:6.6s;animation-delay:-3.1s"><img src="hearts/dc-3.png?v=1" alt="" style="left:76.27%;top:51.39%;width:23.73%;animation-duration:7.8s;animation-delay:-6.6s"><img src="hearts/dc-4.png?v=1" alt="" style="left:47.47%;top:68.89%;width:21.29%;animation-duration:8.1s;animation-delay:-5.2s"></div>
   </div>
 </section>
 
