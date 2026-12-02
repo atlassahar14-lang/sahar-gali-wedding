@@ -1146,7 +1146,9 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
 const SUPABASE_URL='https://pwtakxpnntfopxfygvcu.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_sgQjGA4_NdxTsHm0JhSgUw_z1ZM9mBs';
 const FILE_BUCKET='wedding-files';
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const ADMIN_EMAIL='admin@sahar-gali-wedding.app';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true}});
+async function isAdmin(){try{const {data}=await sb.auth.getSession();return !!data?.session;}catch(e){return false;}}
 const BUDGET_ID=1;
 const DB={guests:[],rooms:[],expenses:[],tasks:[],files:[],gallery:[],suppliers:[],content:{id:null,title:'',wedding_date:'',msg:''},budget:{id:BUDGET_ID,total_budget:0}};
 const DEFAULT_GALLERY=[
@@ -1312,10 +1314,10 @@ async function migrateFromLocalStorage(){
 }
 async function dbInit(){
   if(!sbReady()){console.error('Supabase client not ready');return;}
-  await migrateFromLocalStorage();
+  const admin=await isAdmin();
+  if(admin)await migrateFromLocalStorage();
   if(!await dbLoadAll())return;
-  await ensureContentRow();
-  await ensureBudgetRow();
+  if(admin){await ensureContentRow();await ensureBudgetRow();}
   loadContent();
   await refreshGuestGallery();
 }
@@ -1451,9 +1453,9 @@ document.getElementById('rsvpForm').addEventListener('submit',async function(e){
     status:'מגיע'
   };
   try{
-    const {data,error}=await sb.from('guests').insert(row).select(GUEST_COLS).single();
+    const {error}=await sb.from('guests').insert(row);
     if(error){console.error('RSVP insert failed',error,row);alert(dbError('rsvp',error));return;}
-    console.log('RSVP saved to Supabase',data?.id||data);
+    console.log('RSVP saved to Supabase');
     await dbLoadAll();
     this.style.display='none';
     document.getElementById('rsvpOk').style.display='block';
@@ -1467,28 +1469,29 @@ document.getElementById('rsvpForm').addEventListener('submit',async function(e){
 });
 
 // ===== ADMIN LOGIN =====
-const PASS_HASH='2d9826ad049c2d5efe43ac3ce3e815182cba408dd54ad1a90205c5d7c751d98f'; // SHA-256 of the admin password; the password itself is not in the code
-async function sha256Hex(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
-const ADMIN_SESSION_KEY='wg_admin_until';
-const ADMIN_SESSION_MS=30*60*1000;
-function setAdminSession(){sessionStorage.setItem(ADMIN_SESSION_KEY,String(Date.now()+ADMIN_SESSION_MS));}
-function isAdminSessionValid(){return Date.now()<parseInt(sessionStorage.getItem(ADMIN_SESSION_KEY)||'0',10);}
-function clearAdminSession(){sessionStorage.removeItem(ADMIN_SESSION_KEY);}
-document.getElementById('adminToggle').addEventListener('click',()=>{
-  if(isAdminSessionValid()){openAdmin();return;}
+// The password is checked by Supabase Auth on the server; it is not stored in this page.
+document.getElementById('adminToggle').addEventListener('click',async()=>{
+  if(await isAdmin()){openAdmin();return;}
   document.getElementById('loginOverlay').classList.add('show');
   setTimeout(()=>document.getElementById('pwInput').focus(),100);
 });
 function closeLogin(){document.getElementById('loginOverlay').classList.remove('show');document.getElementById('pwInput').value='';document.getElementById('loginErr').style.display='none';}
+let loginBusy=false;
 async function tryLogin(){
+  if(loginBusy)return;
   const v=document.getElementById('pwInput').value;
-  if(await sha256Hex(v)===PASS_HASH){closeLogin();setAdminSession();openAdmin();}
-  else{document.getElementById('loginErr').style.display='block';}
+  if(!v)return;
+  loginBusy=true;
+  try{
+    const {error}=await sb.auth.signInWithPassword({email:ADMIN_EMAIL,password:v});
+    if(error){document.getElementById('loginErr').style.display='block';return;}
+    closeLogin();openAdmin();
+  }finally{loginBusy=false;}
 }
 document.getElementById('loginOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeLogin();});
 
 async function openAdmin(){document.getElementById('admin').classList.add('show');await refreshAll();}
-function adminLogout(){document.getElementById('admin').classList.remove('show');clearAdminSession();}
+async function adminLogout(){document.getElementById('admin').classList.remove('show');try{await sb.auth.signOut();}catch(e){}}
 
 // ===== ADMIN TABS =====
 function switchTab(name){
