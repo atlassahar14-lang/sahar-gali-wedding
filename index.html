@@ -917,13 +917,15 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
       <div class="adm-card">
         <h3>הוספת חדר</h3>
         <div class="adm-row">
-          <input class="adm-input" id="r-name" placeholder="מספר / שם חדר (למשל 12, Junior Suite)">
-          <select class="adm-input" id="r-building" style="max-width:160px;">
-            <option>חדר סטנדרט</option><option>Junior Suite</option><option>Deluxe Family Suite</option><option>אחר</option>
-          </select>
-          <input class="adm-input" id="r-capacity" type="number" placeholder="קיבולת" min="1" max="10" style="max-width:100px;">
-          <input class="adm-input" id="r-notes" placeholder="הערות (קומה, נוף...)">
+          <input class="adm-input" id="r-name" placeholder="Room Number" style="max-width:120px;">
+          <input class="adm-input" id="r-building" placeholder="Room Type" list="roomTypeList" style="max-width:220px;">
+          <select class="adm-input" id="r-twin" style="max-width:130px;"><option value="">Twin beds: -</option><option value="V">Twin beds: V</option></select>
+          <select class="adm-input" id="r-bath" style="max-width:120px;"><option>Bath</option><option>Shower</option></select>
+          <input class="adm-input" id="r-capacity" type="number" placeholder="Max Capacity" min="1" max="20" style="max-width:130px;">
+          <input class="adm-input" id="r-ideal" placeholder="Ideal capacity" list="roomIdealList" style="max-width:170px;">
           <button class="adm-btn" onclick="addRoom()">הוסף חדר</button>
+          <datalist id="roomTypeList"><option>Junior Garden Suite</option><option>Special Needs Suite (Classic Room)</option><option>Honeymoon Suite</option><option>Family Suite</option><option>Junior Suite</option><option>Classic Room - Village View</option><option>Presidential Suite</option><option>Executive Suite</option></datalist>
+          <datalist id="roomIdealList"><option>Up to 2</option><option>Up to 3</option><option>Up to 4 (Sofa bed)</option></datalist>
         </div>
       </div>
       <div class="adm-card">
@@ -933,7 +935,7 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
         </div>
         <div style="overflow-x:auto;">
           <table class="adm-table">
-            <thead><tr><th>חדר</th><th>מבנה</th><th>קיבולת</th><th>משויכים</th><th>שמות אורחים</th><th>הערות</th><th></th></tr></thead>
+            <thead><tr><th>Room Number</th><th>Room Type</th><th>Twin beds</th><th>Bath/ Shower</th><th>Max Capacity</th><th>Ideal capacity</th><th>משויכים</th><th>שמות אורחים</th><th></th></tr></thead>
             <tbody id="roomTable"></tbody>
           </table>
         </div>
@@ -1182,7 +1184,12 @@ function sbReady(){return!!sb&&!!SUPABASE_URL&&!!SUPABASE_ANON_KEY;}
 function dbError(where,err){console.error('Supabase',where,err);return err?.message||'שגיאת שמירה';}
 const GUEST_COLS='id,name,count,days,status,transfer,notes,phone,room_id';
 function mapGuest(g){return{id:g.id,name:g.name,phone:g.phone,count:g.count,days:g.days,status:g.status,transfer:g.transfer,notes:g.notes,roomId:g.room_id};}
-function mapRoom(r){return{id:r.id,name:r.name,building:r.building,capacity:r.capacity,notes:r.notes};}
+function parseRoomExtra(n){
+  if(typeof n==='string'&&n.trim().startsWith('{')){try{const o=JSON.parse(n);return{twin:o.twin||'',bath:o.bath||'',ideal:o.ideal||''};}catch(e){}}
+  return{twin:'',bath:'',ideal:''};
+}
+function roomExtraJson(twin,bath,ideal){return JSON.stringify({twin:twin||'',bath:bath||'',ideal:ideal||''});}
+function mapRoom(r){const x=parseRoomExtra(r.notes);return{id:r.id,name:r.name,building:r.building,capacity:r.capacity,notes:r.notes,twin:x.twin,bath:x.bath,ideal:x.ideal};}
 function mapFile(f){
   const path=String(f.storage_path||'').trim();
   return{id:f.id,name:f.name,size:f.size,date:f.date||f.file_date||'',type:f.mime_type||'',storage_path:path};
@@ -1591,9 +1598,9 @@ async function saveEditRoom(id){
   const name=document.getElementById('re-name-'+id)?.value.trim();
   if(!name||!sbReady())return;
   const {error}=await sb.from('rooms').update({
-    name,building:document.getElementById('re-building-'+id).value,
+    name,building:document.getElementById('re-building-'+id).value.trim(),
     capacity:parseInt(document.getElementById('re-capacity-'+id).value,10)||2,
-    notes:document.getElementById('re-notes-'+id).value.trim()
+    notes:roomExtraJson(document.getElementById('re-twin-'+id).value,document.getElementById('re-bath-'+id).value,document.getElementById('re-ideal-'+id).value.trim())
   }).eq('id',id);
   if(error){alert('שגיאה בשמירה');return;}
   editingRoomId=null;
@@ -1611,16 +1618,18 @@ function exportRoomsExcel(){
     return `<tr>
       <td>${escExcel(r.name)}</td>
       <td>${escExcel(r.building)}</td>
+      <td>${escExcel(r.twin)}</td>
+      <td>${escExcel(r.bath)}</td>
       <td>${r.capacity||0}</td>
+      <td>${escExcel(r.ideal)}</td>
       <td>${used}</td>
       <td>${escExcel(names)}</td>
-      <td>${escExcel(r.notes)}</td>
     </tr>`;
   }).join('');
   const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" dir="rtl">
 <head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>חדרים</x:Name></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head>
 <body><table border="1">
-<thead><tr><th>חדר</th><th>מבנה</th><th>קיבולת</th><th>משויכים</th><th>שמות אורחים</th><th>הערות</th></tr></thead>
+<thead><tr><th>Room Number</th><th>Room Type</th><th>Twin beds</th><th>Bath/ Shower</th><th>Max Capacity</th><th>Ideal capacity</th><th>משויכים</th><th>שמות אורחים</th></tr></thead>
 <tbody>${rows}</tbody>
 </table></body></html>`;
   const blob=new Blob(['\uFEFF'+html],{type:'application/vnd.ms-excel;charset=utf-8;'});
@@ -1632,13 +1641,13 @@ async function addRoom(){
   const name=document.getElementById('r-name').value.trim();
   if(!name||!sbReady())return;
   const {error}=await sb.from('rooms').insert({
-    name,building:document.getElementById('r-building').value,
+    name,building:document.getElementById('r-building').value.trim(),
     capacity:parseInt(document.getElementById('r-capacity').value)||2,
-    notes:document.getElementById('r-notes').value.trim()
+    notes:roomExtraJson(document.getElementById('r-twin').value,document.getElementById('r-bath').value,document.getElementById('r-ideal').value.trim())
   });
   if(error){alert('שגיאה בשמירה');return;}
   await dbLoadAll();
-  ['r-name','r-capacity','r-notes'].forEach(id=>document.getElementById(id).value='');
+  ['r-name','r-building','r-capacity','r-ideal'].forEach(id=>document.getElementById(id).value='');
   refreshRooms();
 }
 async function removeRoom(id){
@@ -1667,7 +1676,7 @@ function updateRoomSummary(){
     <div class="stat-box"><div class="stat-num">${assigned}</div><div class="stat-label">משפחות משויכות</div></div>
     <div class="stat-box"><div class="stat-num">${arriving.length-assigned}</div><div class="stat-label">ממתינות לשיוך</div></div>
   `;
-  document.getElementById('roomTable').innerHTML=rooms.length===0?`<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--stone);">אין חדרים עדיין - הוסיפו חדר למעלה</td></tr>`:
+  document.getElementById('roomTable').innerHTML=rooms.length===0?`<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--stone);">אין חדרים עדיין - הוסיפו חדר למעלה</td></tr>`:
     rooms.map((r,i)=>{
       const used=occ[String(r.id)]||0;
       const full=used>=r.capacity;
@@ -1675,11 +1684,13 @@ function updateRoomSummary(){
       if(editingRoomId===r.id){
         return `<tr>
           <td><input class="adm-input" id="re-name-${r.id}" value="${escAttr(r.name)}" style="min-width:80px;padding:6px 8px;"></td>
-          <td><select class="adm-input" id="re-building-${r.id}" style="min-width:120px;padding:6px 8px;">${roomBuildingOpts(r.building)}</select></td>
+          <td><input class="adm-input" id="re-building-${r.id}" list="roomTypeList" value="${escAttr(r.building||'')}" style="min-width:160px;padding:6px 8px;"></td>
+          <td><select class="adm-input" id="re-twin-${r.id}" style="padding:6px 8px;"><option value=""${r.twin?'':' selected'}>-</option><option value="V"${r.twin==='V'?' selected':''}>V</option></select></td>
+          <td><select class="adm-input" id="re-bath-${r.id}" style="padding:6px 8px;"><option${r.bath==='Bath'?' selected':''}>Bath</option><option${r.bath==='Shower'?' selected':''}>Shower</option></select></td>
           <td><input class="adm-input" id="re-capacity-${r.id}" type="number" min="1" max="20" value="${r.capacity||2}" style="width:70px;padding:6px 8px;direction:ltr;"></td>
+          <td><input class="adm-input" id="re-ideal-${r.id}" list="roomIdealList" value="${escAttr(r.ideal||'')}" style="min-width:120px;padding:6px 8px;"></td>
           <td><span class="badge ${full?'badge-maybe':'badge-yes'}">${used} אורחים</span></td>
           <td style="font-size:12px;color:var(--cream);">${names.length?names.join(', '):'-'}</td>
-          <td><input class="adm-input" id="re-notes-${r.id}" value="${escAttr(r.notes||'')}" placeholder="הערות" style="min-width:120px;padding:6px 8px;"></td>
           <td style="white-space:nowrap;">
             <button class="adm-btn adm-btn-sm" onclick="saveEditRoom('${r.id}')">שמור</button>
             <button class="adm-btn adm-btn-sm" onclick="cancelEditRoom()">ביטול</button>
@@ -1688,11 +1699,13 @@ function updateRoomSummary(){
       }
       return `<tr>
         <td style="color:var(--cream);">${r.name}</td>
-        <td>${r.building}</td>
-        <td>${used} / ${r.capacity}</td>
-        <td><span class="badge ${full?'badge-maybe':'badge-yes'}">${used} אורחים</span></td>
+        <td>${r.building||'-'}</td>
+        <td>${r.twin||'-'}</td>
+        <td>${r.bath||'-'}</td>
+        <td>${r.capacity||'-'}</td>
+        <td>${r.ideal||'-'}</td>
+        <td><span class="badge ${full?'badge-maybe':'badge-yes'}" dir="ltr">${used} / ${r.capacity}</span></td>
         <td style="font-size:12px;color:var(--cream);">${names.length?names.join(', '):'-'}</td>
-        <td style="font-size:12px;">${r.notes||'-'}</td>
         <td style="white-space:nowrap;">
           <button class="adm-btn adm-btn-sm" onclick="startEditRoom('${r.id}')">עריכה</button>
           <button class="adm-btn adm-btn-sm adm-btn-red" onclick="removeRoom('${r.id}')">✕</button>
@@ -1706,7 +1719,8 @@ function refreshRooms(){
   const arriving=allGuests.filter(g=>g.status==='מגיע');
   const guests=arriving;
   updateRoomSummary();
-  const roomOpts=rooms.map(r=>`<option value="${r.id}">${r.name} (${r.building})</option>`).join('');
+  const occAll=roomOccupancy(rooms,allGuests);
+  const roomOpts=rooms.map(r=>{const u=occAll[String(r.id)]||0;return `<option value="${r.id}">${r.name} · ${r.building||''} (${u}/${r.capacity})</option>`;}).join('');
   document.getElementById('roomAssignTable').innerHTML=guests.length===0?`<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--stone);">אין אורחים מגיעים לשיוך</td></tr>`:
     arriving.map(g=>`<tr>
         <td style="color:var(--cream);">${g.name||'-'}</td>
