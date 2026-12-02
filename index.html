@@ -385,13 +385,16 @@ nav.nav-light .nav-dropdown-menu a{color:#5E6B4C;}
 .cin-glass{transform-origin:50% 100%;animation:cinGlass 3.6s ease-in-out infinite;}
 @keyframes cinText{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(-6%,-3%) rotate(-7deg)}}
 @keyframes cinGlass{0%,100%{transform:rotate(0)}50%{transform:rotate(6deg)}}
+.hearts-split img{position:absolute;height:auto;animation:heartRise 8s ease-in-out infinite;will-change:transform,opacity;}
+.hero-invite-mobile .hearts-split.hearts-m-top{animation:none;}
+@keyframes heartRise{0%{opacity:0;transform:translateY(40%) scale(.6) rotate(-10deg)}14%{opacity:1;transform:translateY(0) scale(1) rotate(0)}45%{transform:translate(8%,-30%) scale(1.04) rotate(6deg)}78%{opacity:1;transform:translate(-6%,-70%) scale(1) rotate(-4deg)}100%{opacity:0;transform:translate(4%,-120%) scale(.85) rotate(8deg)}}
 @keyframes decoFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4%) rotate(-2deg)}}
 @keyframes decoPop{0%,100%{transform:rotate(0)}30%{transform:rotate(-4deg)}60%{transform:rotate(3deg)}}
 @keyframes decoSway{0%,100%{rotate:0deg}50%{rotate:-4deg}}
 @keyframes decoBeat{0%,100%{scale:1}15%{scale:1.08}30%{scale:1}45%{scale:1.05}}
 @keyframes decoDrift{0%,100%{translate:0 0}50%{translate:0 -10px}}
 @keyframes decoClink{0%,100%{rotate:0deg}40%{rotate:5deg}55%{rotate:-2deg}}
-@media(prefers-reduced-motion:reduce){.hero-deco,.cv-suitcase,.cv-hearts,.cv-hearts-top,.cin-text,.cin-glass{animation:none !important;}}
+@media(prefers-reduced-motion:reduce){.hearts-split img,.hero-deco,.cv-suitcase,.cv-hearts,.cv-hearts-top,.cin-text,.cin-glass{animation:none !important;}}
 .cv-cincin{position:absolute;left:clamp(40px,12vw,200px);top:58%;transform:translateY(-50%);width:clamp(140px,16vw,250px);height:auto;pointer-events:none;}
 @media(max-width:800px){.cv-cincin{width:90px;top:auto;bottom:18px;left:34px;transform:none;}#itinerary.cv-sec{padding-bottom:140px;}}
 .cv-cincin-m{display:none;}
@@ -592,12 +595,12 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
   <section id="hero" class="hero-invite">
     <div class="hero-invite-img hero-invite-desktop hero-stage"><div class="hero-art">
       <img class="hero-base" src="invitation-hero-base.jpg?v=6" alt="Gali & Sahar - 27-29 May 2027 · Paphos, Cyprus">
-      <img class="hero-deco deco-hearts" src="hero-hearts.png?v=1" alt="" aria-hidden="true" style="left:10.80%;top:18.89%;width:15.97%">
+      <div class="hero-deco hearts-split" aria-hidden="true" style="left:10.80%;top:18.89%;width:15.97%;aspect-ratio:460/1007"><img src="hearts/h-1.png?v=1" alt="" style="left:44.78%;top:0.6%;width:20.87%;animation-duration:7.5s;animation-delay:-1.1s"><img src="hearts/h-2.png?v=1" alt="" style="left:75.87%;top:10.13%;width:22.61%;animation-duration:8.5s;animation-delay:-0.6s"><img src="hearts/h-3.png?v=1" alt="" style="left:54.57%;top:20.46%;width:25.22%;animation-duration:8.1s;animation-delay:-3.0s"><img src="hearts/h-4.png?v=1" alt="" style="left:34.78%;top:27.71%;width:15.22%;animation-duration:6.7s;animation-delay:-3.4s"><img src="hearts/h-5.png?v=1" alt="" style="left:24.57%;top:44.59%;width:39.78%;animation-duration:6.6s;animation-delay:-2.9s"><img src="hearts/h-6.png?v=1" alt="" style="left:64.57%;top:63.36%;width:22.39%;animation-duration:6.7s;animation-delay:-0.6s"><img src="hearts/h-7.png?v=1" alt="" style="left:4.57%;top:72.29%;width:38.48%;animation-duration:7.8s;animation-delay:-6.4s"><img src="hearts/h-8.png?v=1" alt="" style="left:52.39%;top:75.27%;width:18.91%;animation-duration:6.9s;animation-delay:-1.5s"><img src="hearts/h-9.png?v=1" alt="" style="left:1.3%;top:91.16%;width:15.43%;animation-duration:8.4s;animation-delay:-8.0s"></div>
       <img class="hero-deco deco-bottle" src="hero-bottle.png?v=1" alt="" aria-hidden="true" style="left:76.81%;top:10.43%;width:16.67%">
     </div></div>
     <div class="hero-invite-img hero-invite-mobile hero-stage"><div class="hero-art">
       <img class="hero-base" src="invitation-portrait-base.jpg?v=6" alt="Gali & Sahar - 27-29 May 2027 · Paphos, Cyprus">
-      <img class="hero-deco deco-hearts hearts-m-top" src="hero-hearts-m-top.png?v=1" alt="" aria-hidden="true">
+      <div class="hero-deco hearts-split hearts-m-top" aria-hidden="true" style="aspect-ratio:239/282"><img src="hearts/hm-1.png?v=1" alt="" style="left:19.67%;top:2.84%;width:30.13%;animation-duration:8.2s;animation-delay:-3.3s"><img src="hearts/hm-2.png?v=1" alt="" style="left:64.02%;top:28.37%;width:33.05%;animation-duration:9.4s;animation-delay:-0.4s"><img src="hearts/hm-3.png?v=1" alt="" style="left:34.31%;top:55.32%;width:34.73%;animation-duration:9.1s;animation-delay:-2.6s"><img src="hearts/hm-4.png?v=1" alt="" style="left:5.02%;top:74.82%;width:24.27%;animation-duration:6.9s;animation-delay:-0.8s"></div>
       <img class="hero-deco deco-bottle" src="hero-bottle-m.png?v=1" alt="" aria-hidden="true" style="left:67.29%;top:29%;width:23.89%">
     </div></div>
     <p class="hero-label" style="opacity:0;">מתחתנים!</p>
