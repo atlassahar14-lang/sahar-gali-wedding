@@ -1467,7 +1467,8 @@ document.getElementById('rsvpForm').addEventListener('submit',async function(e){
 });
 
 // ===== ADMIN LOGIN =====
-const PASS='123456789';
+const PASS_HASH='2d9826ad049c2d5efe43ac3ce3e815182cba408dd54ad1a90205c5d7c751d98f'; // SHA-256 of the admin password; the password itself is not in the code
+async function sha256Hex(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 const ADMIN_SESSION_KEY='wg_admin_until';
 const ADMIN_SESSION_MS=30*60*1000;
 function setAdminSession(){sessionStorage.setItem(ADMIN_SESSION_KEY,String(Date.now()+ADMIN_SESSION_MS));}
@@ -1479,12 +1480,11 @@ document.getElementById('adminToggle').addEventListener('click',()=>{
   setTimeout(()=>document.getElementById('pwInput').focus(),100);
 });
 function closeLogin(){document.getElementById('loginOverlay').classList.remove('show');document.getElementById('pwInput').value='';document.getElementById('loginErr').style.display='none';}
-function tryLogin(){
+async function tryLogin(){
   const v=document.getElementById('pwInput').value;
-  if(v===PASS){closeLogin();setAdminSession();openAdmin();}
+  if(await sha256Hex(v)===PASS_HASH){closeLogin();setAdminSession();openAdmin();}
   else{document.getElementById('loginErr').style.display='block';}
 }
-document.getElementById('pwInput').addEventListener('keydown',e=>{if(e.key==='Enter')tryLogin();});
 document.getElementById('loginOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeLogin();});
 
 async function openAdmin(){document.getElementById('admin').classList.add('show');await refreshAll();}
