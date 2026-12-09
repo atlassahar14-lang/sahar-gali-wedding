@@ -1211,7 +1211,8 @@ function sbReady(){return!!sb&&!!SUPABASE_URL&&!!SUPABASE_ANON_KEY;}
 function H(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function dbError(where,err){console.error('Supabase',where,err);return err?.message||'שגיאת שמירה';}
 const GUEST_COLS='id,name,count,days,status,transfer,notes,phone,room_id';
-function mapGuest(g){return{id:g.id,name:g.name,phone:g.phone,count:g.count,days:g.days,status:g.status,transfer:g.transfer,notes:g.notes,roomId:g.room_id};}
+function fixFlightTimes(t){return (t||'').replace('6H596 לתל אביב 16:55','6H596 לתל אביב 17:55');}
+function mapGuest(g){return{id:g.id,name:g.name,phone:g.phone,count:g.count,days:g.days,status:g.status,transfer:fixFlightTimes(g.transfer),notes:g.notes,roomId:g.room_id};}
 function parseRoomExtra(n){
   if(typeof n==='string'&&n.trim().startsWith('{')){try{const o=JSON.parse(n);return{twin:o.twin||'',bath:o.bath||'',ideal:o.ideal||''};}catch(e){}}
   return{twin:'',bath:'',ideal:''};
