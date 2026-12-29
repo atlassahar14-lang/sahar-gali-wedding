@@ -333,6 +333,15 @@ footer{background:var(--bg);text-align:center;padding:80px 24px 100px;border-top
 .adm-btn-red{background:rgba(170,80,70,.1);color:#A04A3E;border-color:rgba(170,80,70,.3);}
 .adm-btn-red:hover{background:rgba(170,80,70,.2);color:#8A3A30;}
 .task-due.overdue{color:#A04A3E;}
+.rsvp-news{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#4F5B3F;color:#FBF6EC;border-radius:4px;padding:14px 18px;margin-bottom:24px;font-size:14px;line-height:1.6;}
+.rsvp-news[hidden]{display:none;}
+.rsvp-news strong{display:block;font-size:16px;font-weight:600;}
+.rsvp-news button{flex:none;background:#FBF6EC;color:#4F5B3F;border:none;border-radius:3px;padding:8px 16px;font:500 13px 'Heebo',sans-serif;cursor:pointer;}
+.tab-count{display:inline-block;min-width:18px;padding:0 5px;margin-inline-start:6px;border-radius:9px;background:#A04A3E;color:#fff;font-size:11px;line-height:18px;letter-spacing:0;text-align:center;pointer-events:none;}
+.tab-count[hidden]{display:none;}
+.badge-new{background:#4F5B3F;color:#FBF6EC;margin-inline-start:6px;}
+.adm-table tr.is-new td{background:rgba(109,123,89,.12);}
+.guest-when{font-size:11px;color:var(--stone);margin-top:2px;white-space:nowrap;}
 .save-toast{color:#4F5B3F;}
 
 /* ======= CANVA DESIGN (Gali) ======= */
@@ -889,7 +898,7 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
     <button class="adm-logout" onclick="adminLogout()">יציאה</button>
   </div>
   <div class="adm-tabs">
-    <button class="adm-tab active" onclick="switchTab('guests')">אורחים</button>
+    <button class="adm-tab active" onclick="switchTab('guests')">אורחים<span class="tab-count" id="newGuestCount" hidden></span></button>
     <button class="adm-tab" onclick="switchTab('rooms')">חלוקת חדרים</button>
     <button class="adm-tab" onclick="switchTab('transfers')">הסעות</button>
     <button class="adm-tab" onclick="switchTab('suppliers')">ספקים</button>
@@ -900,6 +909,7 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
     <button class="adm-tab" onclick="switchTab('content')">עריכת תוכן</button>
   </div>
   <div class="adm-body">
+    <div class="rsvp-news" id="rsvpNews" role="status" hidden><div id="rsvpNewsText"></div><button type="button" onclick="markRsvpsSeen()">ראיתי</button></div>
 
     <!-- GUESTS -->
     <div class="adm-panel active" id="panel-guests">
@@ -1210,9 +1220,9 @@ const LS={guests:'wg_guests',budget:'wg_budget',expenses:'wg_expenses',tasks:'wg
 function sbReady(){return!!sb&&!!SUPABASE_URL&&!!SUPABASE_ANON_KEY;}
 function H(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function dbError(where,err){console.error('Supabase',where,err);return err?.message||'שגיאת שמירה';}
-const GUEST_COLS='id,name,count,days,status,transfer,notes,phone,room_id';
+const GUEST_COLS='id,name,count,days,status,transfer,notes,phone,room_id,created_at';
 function fixFlightTimes(t){return (t||'').replace('6H596 לתל אביב 16:55','6H596 לתל אביב 17:55');}
-function mapGuest(g){return{id:g.id,name:g.name,phone:g.phone,count:g.count,days:g.days,status:g.status,transfer:fixFlightTimes(g.transfer),notes:g.notes,roomId:g.room_id};}
+function mapGuest(g){return{id:g.id,name:g.name,phone:g.phone,count:g.count,days:g.days,status:g.status,transfer:fixFlightTimes(g.transfer),notes:g.notes,roomId:g.room_id,createdAt:Date.parse(g.created_at)||0};}
 function parseRoomExtra(n){
   if(typeof n==='string'&&n.trim().startsWith('{')){try{const o=JSON.parse(n);return{twin:o.twin||'',bath:o.bath||'',ideal:o.ideal||''};}catch(e){}}
   return{twin:'',bath:'',ideal:''};
@@ -1533,6 +1543,7 @@ function switchTab(name){
 }
 
 function getGuests(){return DB.guests;}
+function guestsNewestFirst(){return [...DB.guests].sort((a,b)=>b.createdAt-a.createdAt);}
 function roomSortNum(name){
   const m=String(name||'').trim().match(/\d+/);
   return m?parseInt(m[0],10):Infinity;
@@ -1547,9 +1558,58 @@ function sortRooms(rooms){
 function getRooms(){return sortRooms(DB.rooms);}
 function getSuppliers(){return DB.suppliers;}
 
+// ===== NEW RSVP UPDATES =====
+// "Seen" is remembered per device. Guests added by hand in the admin (transfer '-') never count as new.
+const SEEN_KEY='wg_rsvp_seen';
+let rsvpSeenAt=null;
+function loadRsvpSeen(){
+  if(rsvpSeenAt!==null)return;
+  let v=null;
+  try{v=localStorage.getItem(SEEN_KEY);}catch(e){}
+  if(v===null)saveRsvpSeen();else rsvpSeenAt=Number(v)||0;
+}
+function saveRsvpSeen(){
+  rsvpSeenAt=Math.max(0,rsvpSeenAt||0,...DB.guests.map(g=>g.createdAt));
+  try{localStorage.setItem(SEEN_KEY,String(rsvpSeenAt));}catch(e){}
+}
+function isNewRsvp(g){return rsvpSeenAt!==null&&g.createdAt>rsvpSeenAt&&g.transfer!=='-';}
+function markRsvpsSeen(){saveRsvpSeen();renderGuestList();}
+function renderRsvpNews(){
+  const fresh=guestsNewestFirst().filter(isNewRsvp);
+  const n=fresh.length;
+  const count=document.getElementById('newGuestCount');
+  count.hidden=!n;count.textContent=n||'';
+  document.getElementById('rsvpNews').hidden=!n;
+  if(!n)return;
+  const names=fresh.slice(0,5).map(g=>`${H(g.name)} (${parseInt(g.count,10)||1})`).join(', ')+(n>5?` ועוד ${n-5}`:'');
+  document.getElementById('rsvpNewsText').innerHTML=`<strong>${n===1?'אישור הגעה חדש!':n+' אישורי הגעה חדשים!'}</strong>${names}`;
+}
+async function pollGuests(){
+  if(document.hidden||!document.getElementById('admin').classList.contains('show')||!await isAdmin())return;
+  const {data,error}=await sb.from('guests').select(GUEST_COLS).order('name');
+  if(error){dbError('poll guests',error);return;}
+  const next=(data||[]).map(mapGuest);
+  if(JSON.stringify(next)===JSON.stringify(DB.guests))return;
+  DB.guests=next;
+  renderGuestList();refreshTransfers();
+  // The rooms tab may have an edit in progress; it refreshes when reopened.
+  if(!document.getElementById('panel-rooms').classList.contains('active'))refreshRooms();
+}
+setInterval(pollGuests,30000);
+document.addEventListener('visibilitychange',pollGuests);
+function guestWhen(g){
+  return g.createdAt?new Date(g.createdAt).toLocaleString('he-IL',{day:'numeric',month:'numeric',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+}
+
 // ===== GUESTS =====
 function refreshGuests(){
-  const guests=getGuests();
+  renderGuestList();
+  refreshRooms();
+  refreshTransfers();
+}
+function renderGuestList(){
+  const guests=guestsNewestFirst();
+  renderRsvpNews();
   const yes=guests.filter(g=>g.status==='מגיע');
   const no=guests.filter(g=>g.status==='לא מגיע');
   const total=yes.reduce((s,g)=>s+parseInt(g.count||1),0);
@@ -1561,8 +1621,8 @@ function refreshGuests(){
   `;
   const tbody=document.getElementById('guestTable');
   tbody.innerHTML=guests.length===0?`<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--stone);">אין אורחים עדיין</td></tr>`:
-    guests.map((g,i)=>`<tr>
-      <td style="color:var(--cream);">${H(g.name)||'-'}</td>
+    guests.map(g=>`<tr${isNewRsvp(g)?' class="is-new"':''}>
+      <td style="color:var(--cream);">${H(g.name)||'-'}${isNewRsvp(g)?'<span class="badge badge-new">חדש</span>':''}<div class="guest-when">${guestWhen(g)}</div></td>
       <td style="direction:ltr;font-size:12px;">${H(g.phone)||'-'}</td>
       <td>${g.count||1}</td>
       <td style="font-size:12px;">${H(g.days)||'-'}</td>
@@ -1571,8 +1631,6 @@ function refreshGuests(){
       <td style="font-size:12px;max-width:150px;">${H(g.notes)||'-'}</td>
       <td><button class="adm-btn adm-btn-sm adm-btn-red" onclick="removeGuest('${g.id}')">✕</button></td>
     </tr>`).join('');
-  refreshRooms();
-  refreshTransfers();
 }
 async function addGuest(){
   const name=document.getElementById('g-name').value;
@@ -1596,7 +1654,7 @@ async function removeGuest(id){
   refreshGuests();
 }
 function exportCSV(){
-  const g=getGuests();
+  const g=guestsNewestFirst();
   const h='שם,טלפון,מגיעים,ימים,סטטוס,הסעה,בקשות\n';
   const rows=g.map(r=>`"${r.name}","${r.phone||''}","${r.count}","${r.days}","${r.status}","${r.transfer}","${r.notes}"`).join('\n');
   const blob=new Blob(['\uFEFF'+h+rows],{type:'text/csv;charset=utf-8;'});
@@ -2263,7 +2321,7 @@ async function saveContent(){
 
 // ===== INIT =====
 async function refreshAll(){
-  if(sbReady()){await initTasks();await dbLoadAll();}
+  if(sbReady()){await initTasks();if(await dbLoadAll()&&await isAdmin())loadRsvpSeen();}
   refreshGuests();refreshRooms();refreshTransfers();refreshSuppliers();refreshBudget();refreshTasks();refreshFiles();refreshGalleryAdmin();loadContent();refreshGuestGallery();
 }
 (async function init(){await dbInit();})();
