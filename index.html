@@ -227,7 +227,7 @@ footer{background:var(--bg);text-align:center;padding:80px 24px 100px;border-top
 .adm-tabs{display:flex;overflow-x:auto;gap:0;border-bottom:0.5px solid rgba(196,154,60,.15);padding:0 24px;background:#130803;}
 .adm-tab{padding:14px 20px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--stone);cursor:pointer;border:none;background:none;white-space:nowrap;font-family:'Heebo',sans-serif;border-bottom:2px solid transparent;transition:all .3s;}
 .adm-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
-.adm-body{padding:28px 24px;max-width:1000px;}
+.adm-body{padding:28px 24px;}
 .adm-panel{display:none;}
 .adm-panel.active{display:block;}
 .adm-section-title{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:300;color:var(--ivory);margin-bottom:20px;}
@@ -341,6 +341,9 @@ footer{background:var(--bg);text-align:center;padding:80px 24px 100px;border-top
 .tab-count[hidden]{display:none;}
 .badge-new{background:#4F5B3F;color:#FBF6EC;margin-inline-start:6px;}
 .adm-table tr.is-new td{background:rgba(109,123,89,.12);}
+.room-paste{width:100%;min-height:90px;resize:vertical;margin-bottom:12px;}
+.room-preview{font-size:13px;line-height:1.7;color:var(--cream);margin-bottom:12px;white-space:pre-line;}
+.room-sub{font-size:11px;color:var(--stone);margin-top:2px;}
 .guest-when{font-size:11px;color:var(--stone);margin-top:2px;white-space:nowrap;}
 .save-toast{color:#4F5B3F;}
 
@@ -950,6 +953,13 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
       <div class="adm-section-title">חלוקת חדרים במלון</div>
       <div class="stats-row" id="roomStats"></div>
       <div class="adm-card">
+        <h3>עדכון חדרים מהגוגל שיטס</h3>
+        <p style="font-size:13px;color:var(--stone);margin-bottom:12px;">בגיליון Rooming List: Cmd+A ואז Cmd+C. חזרו לכאן, לחצו על התיבה ו-Cmd+V. דבר לא נשמר עד שלוחצים על "עדכון החדרים".</p>
+        <textarea class="adm-input room-paste" id="roomPaste" dir="ltr" placeholder="הדביקו כאן" oninput="previewRoomPaste()"></textarea>
+        <div class="room-preview" id="roomPreview" role="status"></div>
+        <button class="adm-btn" id="roomPasteSave" onclick="saveRoomPaste()" disabled>עדכון החדרים</button>
+      </div>
+      <div class="adm-card">
         <h3>הוספת חדר</h3>
         <div class="adm-row">
           <input class="adm-input" id="r-name" placeholder="Room Number" style="max-width:120px;">
@@ -970,7 +980,7 @@ footer p[style]{color:rgba(243,235,220,.5) !important;}
         </div>
         <div style="overflow-x:auto;">
           <table class="adm-table">
-            <thead><tr><th>Room Number</th><th>Room Type</th><th>Twin beds</th><th>Bath/ Shower</th><th>Max Capacity</th><th>Ideal capacity</th><th>משויכים</th><th>שמות אורחים</th><th></th></tr></thead>
+            <thead><tr><th>Room Number</th><th>Room Type</th><th>Twin beds</th><th>Bath/ Shower</th><th>Max Capacity</th><th>Ideal capacity</th><th>בחדר</th><th>שמות אורחים</th><th></th></tr></thead>
             <tbody id="roomTable"></tbody>
           </table>
         </div>
@@ -1224,11 +1234,12 @@ const GUEST_COLS='id,name,count,days,status,transfer,notes,phone,room_id,created
 function fixFlightTimes(t){return (t||'').replace('6H596 לתל אביב 16:55','6H596 לתל אביב 17:55');}
 function mapGuest(g){return{id:g.id,name:g.name,phone:g.phone,count:g.count,days:g.days,status:g.status,transfer:fixFlightTimes(g.transfer),notes:g.notes,roomId:g.room_id,createdAt:Date.parse(g.created_at)||0};}
 function parseRoomExtra(n){
-  if(typeof n==='string'&&n.trim().startsWith('{')){try{const o=JSON.parse(n);return{twin:o.twin||'',bath:o.bath||'',ideal:o.ideal||''};}catch(e){}}
-  return{twin:'',bath:'',ideal:''};
+  if(typeof n==='string'&&n.trim().startsWith('{')){try{const o=JSON.parse(n);return{twin:o.twin||'',bath:o.bath||'',ideal:o.ideal||'',people:Array.isArray(o.people)?o.people:[],dates:o.dates||''};}catch(e){}}
+  return{twin:'',bath:'',ideal:'',people:[],dates:''};
 }
-function roomExtraJson(twin,bath,ideal){return JSON.stringify({twin:twin||'',bath:bath||'',ideal:ideal||''});}
-function mapRoom(r){const x=parseRoomExtra(r.notes);return{id:r.id,name:r.name,building:r.building,capacity:r.capacity,notes:r.notes,twin:x.twin,bath:x.bath,ideal:x.ideal};}
+function roomExtraJson(twin,bath,ideal,people,dates){return JSON.stringify({twin:twin||'',bath:bath||'',ideal:ideal||'',people:people||[],dates:dates||''});}
+function splitNames(v){return String(v||'').split(/[,\n]/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);}
+function mapRoom(r){const x=parseRoomExtra(r.notes);return{id:r.id,name:r.name,building:r.building,capacity:r.capacity,notes:r.notes,twin:x.twin,bath:x.bath,ideal:x.ideal,people:x.people,dates:x.dates};}
 function mapFile(f){
   const path=String(f.storage_path||'').trim();
   return{id:f.id,name:f.name,size:f.size,date:f.date||f.file_date||'',type:f.mime_type||'',storage_path:path};
@@ -1671,6 +1682,8 @@ function roomOccupancy(rooms,guests){
     const rid=normRoomId(g.roomId);
     if(rid&&occ[rid]!==undefined)occ[rid]+=parseInt(g.count||1,10);
   });
+  // The room list and the site registrations describe the same people: take the larger, never the sum.
+  rooms.forEach(r=>{const k=String(r.id);occ[k]=Math.max(occ[k],r.people.length);});
   return occ;
 }
 function guestNamesInRoom(roomId,guests){
@@ -1688,7 +1701,7 @@ async function saveEditRoom(id){
   const {error}=await sb.from('rooms').update({
     name,building:document.getElementById('re-building-'+id).value.trim(),
     capacity:parseInt(document.getElementById('re-capacity-'+id).value,10)||2,
-    notes:roomExtraJson(document.getElementById('re-twin-'+id).value,document.getElementById('re-bath-'+id).value,document.getElementById('re-ideal-'+id).value.trim())
+    notes:roomExtraJson(document.getElementById('re-twin-'+id).value,document.getElementById('re-bath-'+id).value,document.getElementById('re-ideal-'+id).value.trim(),splitNames(document.getElementById('re-people-'+id).value),DB.rooms.find(r=>r.id===id)?.dates)
   }).eq('id',id);
   if(error){alert('שגיאה בשמירה');return;}
   editingRoomId=null;
@@ -1702,7 +1715,7 @@ function exportRoomsExcel(){
   const occ=roomOccupancy(rooms,allGuests);
   const rows=rooms.map(r=>{
     const used=occ[String(r.id)]||0;
-    const names=guestNamesInRoom(r.id,allGuests).join(', ');
+    const names=(r.people.length?r.people:guestNamesInRoom(r.id,allGuests)).join(', ');
     return `<tr>
       <td>${escExcel(r.name)}</td>
       <td>${escExcel(r.building)}</td>
@@ -1717,7 +1730,7 @@ function exportRoomsExcel(){
   const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" dir="rtl">
 <head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>חדרים</x:Name></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head>
 <body><table border="1">
-<thead><tr><th>Room Number</th><th>Room Type</th><th>Twin beds</th><th>Bath/ Shower</th><th>Max Capacity</th><th>Ideal capacity</th><th>משויכים</th><th>שמות אורחים</th></tr></thead>
+<thead><tr><th>Room Number</th><th>Room Type</th><th>Twin beds</th><th>Bath/ Shower</th><th>Max Capacity</th><th>Ideal capacity</th><th>בחדר</th><th>שמות אורחים</th></tr></thead>
 <tbody>${rows}</tbody>
 </table></body></html>`;
   const blob=new Blob(['\uFEFF'+html],{type:'application/vnd.ms-excel;charset=utf-8;'});
@@ -1753,6 +1766,91 @@ async function assignRoom(guestId,roomId){
   updateRoomSummary();
   refreshRooms();
 }
+// ===== ROOMS FROM GOOGLE SHEETS (paste) =====
+function parseTsv(text){
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=c;}
+    else if(c==='"'&&cell==='')q=true;
+    else if(c==='\t'){row.push(cell);cell='';}
+    else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell='';}
+    else if(c!=='\r')cell+=c;
+  }
+  row.push(cell);rows.push(row);
+  return rows;
+}
+function parseRoomSheet(text){
+  const rows=parseTsv(text);
+  const norm=v=>String(v||'').toLowerCase().replace(/\s+/g,' ').replace(/ ?\/ ?/g,'/').trim();
+  const h=rows.findIndex(r=>r.some(c=>norm(c)==='room number'));
+  if(h<0)return null;
+  const head=rows[h].map(norm);
+  const col=(...names)=>head.findIndex(c=>names.includes(c));
+  const C={num:col('room number'),type:col('room type'),who:col('guest name','guests names','guest names'),inn:col('check in'),out:col('check out'),cap:col('max capacity'),ideal:col('ideal capacity'),twin:col('twin beds'),bath:col('bath/shower')};
+  if(C.who<0||C.type<0||C.cap<0)return null;
+  const get=(r,k)=>C[k]<0?'':String(r[C[k]]||'').trim();
+  const out=[];let cur=null;
+  for(const r of rows.slice(h+1)){
+    const num=get(r,'num');
+    if(num){cur={name:num,building:get(r,'type'),capacity:parseInt(get(r,'cap'),10)||2,twin:get(r,'twin').toUpperCase()==='V'?'V':'',bath:get(r,'bath'),ideal:get(r,'ideal'),people:[],dates:''};out.push(cur);}
+    if(!cur)continue;
+    cur.people.push(...splitNames(get(r,'who')));
+    if(!cur.dates&&get(r,'inn')&&get(r,'out'))cur.dates=get(r,'inn')+' עד '+get(r,'out');
+  }
+  return out;
+}
+function roomRow(r){return{name:r.name,building:r.building,capacity:r.capacity,notes:roomExtraJson(r.twin,r.bath,r.ideal,r.people,r.dates)};}
+function planRoomPaste(){
+  const text=document.getElementById('roomPaste').value;
+  if(!text.trim())return null;
+  const list=parseRoomSheet(text);
+  if(!list||!list.length)return{error:'לא זיהיתי את הטבלה. ודאו שהעתקתם את כל הגיליון, כולל שורת הכותרות (Room Number).'};
+  const names=list.map(r=>r.name);
+  const dup=names.find((n,i)=>names.indexOf(n)!==i);
+  if(dup)return{error:`חדר ${dup} מופיע פעמיים בגיליון. תקנו והעתיקו שוב.`};
+  const byName=new Map();
+  DB.rooms.forEach(r=>{const k=String(r.name||'').trim();if(!byName.has(k))byName.set(k,r);});
+  const add=[],change=[];
+  list.forEach(r=>{
+    const old=byName.get(r.name);
+    if(!old)add.push(r);
+    else if(JSON.stringify(roomRow(r))!==JSON.stringify(roomRow({...old,name:r.name})))change.push({...r,id:old.id});
+  });
+  const inSheet=new Set(list.map(r=>byName.get(r.name)?.id).filter(Boolean));
+  return{list,add,change,extra:DB.rooms.filter(r=>!inSheet.has(r.id))};
+}
+function previewRoomPaste(){
+  const p=planRoomPaste();
+  const box=document.getElementById('roomPreview'),btn=document.getElementById('roomPasteSave');
+  btn.disabled=!p||!!p.error||!(p.add.length+p.change.length);
+  if(!p){box.textContent='';return;}
+  if(p.error){box.textContent=p.error;return;}
+  const lines=[`בגיליון: ${p.list.length} חדרים, ${p.list.reduce((n,r)=>n+r.people.length,0)} אנשים.`];
+  if(p.add.length)lines.push(`חדרים חדשים שיתווספו (${p.add.length}): ${p.add.map(r=>r.name).join(', ')}`);
+  if(p.change.length)lines.push(`חדרים שיתעדכנו (${p.change.length}): ${p.change.map(r=>r.name).join(', ')}`);
+  if(!p.add.length&&!p.change.length)lines.push('הכול כבר מעודכן, אין מה לשנות.');
+  if(p.extra.length)lines.push(`קיימים באתר אבל לא בגיליון, ולא יימחקו (${p.extra.length}): ${p.extra.map(r=>r.name).join(', ')}`);
+  box.textContent=lines.join('\n');
+}
+async function saveRoomPaste(){
+  const btn=document.getElementById('roomPasteSave'),box=document.getElementById('roomPreview');
+  if(!sbReady()||btn.disabled)return;
+  btn.disabled=true;
+  const fail=m=>{box.textContent='העדכון לא הושלם: '+m+'. אפשר ללחוץ שוב.';btn.disabled=false;};
+  try{
+    if(!await dbLoadAll())return fail('אין חיבור');
+    const p=planRoomPaste();
+    if(!p||p.error)return previewRoomPaste();
+    if(p.change.length){const {error}=await sb.from('rooms').upsert(p.change.map(r=>({id:r.id,...roomRow(r)})));if(error)return fail(dbError('rooms upsert',error));}
+    if(p.add.length){const {error}=await sb.from('rooms').insert(p.add.map(roomRow));if(error)return fail(dbError('rooms insert',error));}
+    const ok=await dbLoadAll();
+    refreshRooms();
+    if(!ok)return fail('אין חיבור');
+    document.getElementById('roomPaste').value='';
+    box.textContent=`✓ נשמר: ${p.add.length} חדרים נוספו, ${p.change.length} עודכנו.`;
+  }catch(e){fail(dbError('rooms paste',e));}
+}
 function updateRoomSummary(){
   const rooms=getRooms();
   const allGuests=getGuests();
@@ -1761,7 +1859,9 @@ function updateRoomSummary(){
   const assigned=arriving.filter(g=>normRoomId(g.roomId)).length;
   document.getElementById('roomStats').innerHTML=`
     <div class="stat-box"><div class="stat-num">${rooms.length}</div><div class="stat-label">חדרים מוגדרים</div></div>
-    <div class="stat-box"><div class="stat-num">${assigned}</div><div class="stat-label">משפחות משויכות</div></div>
+    <div class="stat-box"><div class="stat-num">${Object.values(occ).reduce((a,b)=>a+b,0)}</div><div class="stat-label">אנשים בחדרים</div></div>
+    <div class="stat-box"><div class="stat-num">${rooms.filter(r=>!occ[String(r.id)]).length}</div><div class="stat-label">חדרים פנויים</div></div>
+    <div class="stat-box"><div class="stat-num">${assigned}</div><div class="stat-label">אישורי הגעה ששויכו</div></div>
     <div class="stat-box"><div class="stat-num">${arriving.length-assigned}</div><div class="stat-label">ממתינות לשיוך</div></div>
   `;
   document.getElementById('roomTable').innerHTML=rooms.length===0?`<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--stone);">אין חדרים עדיין - הוסיפו חדר למעלה</td></tr>`:
@@ -1778,7 +1878,7 @@ function updateRoomSummary(){
           <td><input class="adm-input" id="re-capacity-${r.id}" type="number" min="1" max="20" value="${r.capacity||2}" style="width:70px;padding:6px 8px;direction:ltr;"></td>
           <td><input class="adm-input" id="re-ideal-${r.id}" list="roomIdealList" value="${escAttr(r.ideal||'')}" style="min-width:120px;padding:6px 8px;"></td>
           <td><span class="badge ${full?'badge-maybe':'badge-yes'}">${used} אורחים</span></td>
-          <td style="font-size:12px;color:var(--cream);">${names.length?names.join(', '):'-'}</td>
+          <td><input class="adm-input" id="re-people-${r.id}" value="${escAttr(r.people.join(', '))}" placeholder="שמות, מופרדים בפסיק" style="min-width:220px;padding:6px 8px;"></td>
           <td style="white-space:nowrap;">
             <button class="adm-btn adm-btn-sm" onclick="saveEditRoom('${r.id}')">שמור</button>
             <button class="adm-btn adm-btn-sm" onclick="cancelEditRoom()">ביטול</button>
@@ -1792,8 +1892,8 @@ function updateRoomSummary(){
         <td>${r.bath||'-'}</td>
         <td>${r.capacity||'-'}</td>
         <td>${r.ideal||'-'}</td>
-        <td><span class="badge ${full?'badge-maybe':'badge-yes'}" dir="ltr">${used} / ${r.capacity}</span></td>
-        <td style="font-size:12px;color:var(--cream);">${names.length?names.join(', '):'-'}</td>
+        <td><span class="badge ${used>r.capacity?'badge-no':full?'badge-maybe':'badge-yes'}" dir="ltr">${used} / ${r.capacity}</span></td>
+        <td style="font-size:13px;color:var(--cream);">${r.people.length?r.people.map(H).join(', '):names.length?'':'-'}${r.dates?`<div class="room-sub">${H(r.dates)}</div>`:''}${names.length?`<div class="room-sub">שויכו מאישורי ההגעה: ${names.map(H).join(', ')}</div>`:''}</td>
         <td style="white-space:nowrap;">
           <button class="adm-btn adm-btn-sm" onclick="startEditRoom('${r.id}')">עריכה</button>
           <button class="adm-btn adm-btn-sm adm-btn-red" onclick="removeRoom('${r.id}')">✕</button>
